@@ -1,0 +1,125 @@
+# picocom-launcher
+
+> **Language / Idioma:** **[🟢 English]** | [Português](README.md)
+
+I constantly use picocom to monitor the serial log of TV boxes, and I kept forgetting the right baudrate for each SoC or wasting time looking up settings I use all the time. I got tired of it and decided to create a small interactive menu with the most common options already pre-configured.
+
+The script was developed with the help of Claude (Anthropic) and reviewed by me. I'm making it available for anyone who finds themselves in the same situation.
+
+---
+
+## What it does
+
+`picocom-launcher` is an interactive wrapper for `picocom`. Under the hood, it assembles and runs the following command:
+
+```bash
+picocom -b <baudrate> /dev/<device>
+```
+
+All the launcher does is help you pick the right serial device and baudrate through menus, without having to memorize or look anything up.
+
+---
+
+## Dependencies
+
+- `dialog`
+- `picocom`
+
+The launcher checks whether both are installed before starting and warns you if anything is missing.
+
+---
+
+## Installation
+
+**1. Clone the repository:**
+
+```bash
+git clone https://github.com/pedrohrigolin/picocom-launcher.git
+cd picocom-launcher
+```
+
+**2. Copy the script to the system directory:**
+
+```bash
+sudo cp picocom-launcher.sh /usr/local/bin/picocom-launcher
+```
+
+**3. Make it executable:**
+
+```bash
+sudo chmod +x /usr/local/bin/picocom-launcher
+```
+
+That's it. The launcher can now be called from anywhere on the system.
+
+---
+
+## How to use
+
+Run with sudo from anywhere:
+
+```bash
+sudo picocom-launcher
+```
+
+### Main menu
+
+On startup, you'll see the main menu with four options:
+
+- **Start picocom session** — begins the selection process and opens picocom
+- **Device reference (help)** — lists all devices the launcher can recognize with a brief description of each
+- **Baudrate / SoC reference (help)** — lists all available baudrates and a reference table by SoC (Amlogic, Rockchip, Allwinner)
+- **Exit** — closes the launcher
+
+### Device selection
+
+Shows only the serial devices detected on the system at the time of execution. Disconnected devices will not appear in the list.
+
+### Baudrate selection
+
+Shows all available baudrates. Use the reference table in the help menu if you're unsure which one to use for your SoC.
+
+### Confirmation
+
+Before opening picocom, a confirmation screen is shown with the selected device and baudrate. Confirm with **Launch** or go back with **Back**.
+
+### Navigation
+
+On any selection screen, the **Back** button returns to the previous screen without closing the program. The **Exit** button only appears in the main menu.
+
+### Exiting picocom
+
+Inside picocom, use:
+
+```
+Ctrl-A  →  Ctrl-X
+```
+
+---
+
+## Device reference
+
+| Device | When it appears |
+|---|---|
+| `ttyUSB0` / `ttyUSB1` / `ttyUSB2` | USB-Serial adapters (CH340, CP2102, FTDI) |
+| `ttyACM0` / `ttyACM1` | CDC-ACM devices (Arduino, STM32, etc.) |
+| `ttyAML0` / `ttyAML1` | Amlogic Meson onboard UART (direct connection to board pins) |
+| `ttyS0` / `ttyS1` | Native motherboard serial ports (legacy) |
+
+---
+
+## Baudrate reference by SoC
+
+| Manufacturer | SoC | Baudrate |
+|---|---|---|
+| Amlogic | S905 / S905X / S905W / S905D | 115200 |
+| Amlogic | S905X2 / S905X3 / S912 | 115200 |
+| Amlogic | S922X / A311D | 115200 |
+| Amlogic | S905X4 | 115200 or 1500000 (firmware dependent) |
+| Rockchip | RK3228 / RK3328 | 1500000 |
+| Rockchip | RK3399 (vendor firmware) | 1500000 |
+| Rockchip | RK3399 (ChromeOS / Theobroma) | 115200 |
+| Rockchip | RK3568 / RK3588 | 1500000 |
+| Allwinner | A64 / H5 / H6 / H616 / H618 | 115200 |
+
+> If you see garbage output in the terminal, try switching between 115200 and 1500000.
