@@ -5,12 +5,266 @@
 # Interactive dialog menu to launch picocom
 # ============================================================
 
-BACKTITLE="picocom Serial Terminal Launcher | TVBox Edition"
+# ============================================================
+# LANGUAGE DETECTION & CLI ARGUMENTS
+# ============================================================
+normalize_lang() {
+    local raw="${1,,}"
+    case "$raw" in
+        pt|pt_br|pt-br|pt_pt|pt-pt|pt_*) echo "pt" ;;
+        en|en_us|en-us|en_gb|en-gb|en_*) echo "en" ;;
+        *) return 1 ;;
+    esac
+}
+
+detect_lang() {
+    local locale="${PICOCOM_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-${LANGUAGE:-}}}}}"
+    locale="${locale%%:*}"
+    locale="${locale%%.*}"
+    locale="${locale%%@*}"
+    case "${locale,,}" in
+        pt|pt_*|pt-*) echo "pt" ;;
+        *)            echo "en" ;;
+    esac
+}
+
+UI_LANG=""
+SHOW_HELP=0
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -l|--lang)
+            if [ -z "${2:-}" ]; then
+                echo "Error: missing value for $1 (expected: en or pt)" >&2
+                exit 1
+            fi
+            if ! UI_LANG=$(normalize_lang "$2"); then
+                echo "Error: unsupported language '$2' (supported: en, pt)" >&2
+                exit 1
+            fi
+            shift 2
+            ;;
+        --lang=*)
+            if ! UI_LANG=$(normalize_lang "${1#*=}"); then
+                echo "Error: unsupported language '${1#*=}' (supported: en, pt)" >&2
+                exit 1
+            fi
+            shift
+            ;;
+        -h|--help)
+            SHOW_HELP=1
+            shift
+            ;;
+        *)
+            echo "Error: unknown option '$1' (use --help for usage)" >&2
+            exit 1
+            ;;
+    esac
+done
+
+[ -z "$UI_LANG" ] && UI_LANG=$(detect_lang)
+
+# ============================================================
+# LOCALIZED STRINGS (en / pt-BR)
+# ============================================================
+declare -A T
+
+load_strings() {
+    case "$UI_LANG" in
+        pt)
+            T[backtitle]="picocom Serial Terminal Launcher | TVBox Edition"
+
+            T[help_usage]="Uso: sudo $0 [--lang en|pt]"
+            T[help_opts]="Opções:\n  -l, --lang <en|pt>   Define o idioma da interface (padrão: automático)\n  -h, --help           Exibe esta ajuda"
+
+            T[err_root]="Este script precisa ser executado como root (sudo)."
+            T[err_usage]="Uso: sudo $0"
+            T[err_missing]="Erro: as seguintes ferramentas obrigatórias não estão instaladas:"
+            T[err_install]="Instale-as antes de executar este script."
+
+            T[btn_ok]=" OK "
+            T[btn_select]=" Selecionar "
+            T[btn_back]=" Voltar "
+            T[btn_exit]=" Sair "
+            T[btn_refresh]=" Atualizar "
+            T[btn_launch]=" Iniciar "
+
+            T[title_error]=" Erro "
+            T[msg_no_devices_init]="\nNenhum dispositivo serial encontrado neste sistema.\n\nVerifique se o adaptador USB-Serial está conectado.\n"
+
+            T[title_main]=" Menu Principal "
+            T[msg_main]="\nBem-vindo! O que você deseja fazer?\n"
+            T[menu_start]="Iniciar sessão picocom"
+            T[menu_dev_help]="Referência de dispositivos (ajuda)"
+            T[menu_baud_help]="Referência de baudrate / SoC (ajuda)"
+            T[menu_exit]="Sair"
+
+            T[title_no_dev]=" Nenhum Dispositivo Encontrado "
+            T[msg_no_dev_now]="\nNenhum dispositivo serial detectado no momento.\n\nConecte o adaptador USB-Serial e selecione Atualizar.\n"
+
+            T[title_device]=" Selecionar Dispositivo Serial "
+            T[msg_device]="\nApenas dispositivos detectados no sistema são exibidos:\n"
+
+            T[title_baud]=" Selecionar Baudrate "
+            T[msg_baud_prefix]="\nEscolha o baudrate para"
+
+            T[title_confirm]=" Confirmar "
+            T[msg_confirm_head]="Pronto para iniciar o picocom."
+            T[lbl_device]="Dispositivo:"
+            T[lbl_baudrate]="Baudrate:   "
+            T[msg_confirm_ask]="Iniciar o picocom?"
+
+            T[msg_starting]="Iniciando:"
+            T[msg_to_exit]="Para sair: Ctrl-A e depois Ctrl-X"
+
+            T[title_dev_help]=" Referência de Dispositivos "
+            T[help_dev_body]="
+Dispositivos que este launcher reconhece
+=========================================
+
+ttyUSB0 / ttyUSB1 / ttyUSB2
+  Adaptadores USB-Serial (CH340, CP2102, FTDI).
+  Mais comum ao usar um dongle USB-para-TTL.
+
+ttyACM0 / ttyACM1
+  Dispositivos CDC-ACM (Arduino, STM32, etc.).
+  Aparece quando o dispositivo atua como uma
+  porta COM virtual via USB.
+
+ttyAML0 / ttyAML1
+  UART nativa Amlogic Meson.
+  Aparece ao conectar diretamente nos pinos
+  UART da placa (sem adaptador USB).
+
+ttyS0 / ttyS1
+  Portas seriais nativas da placa-mãe (legado).
+  Raro em equipamentos modernos.
+
+=========================================
+Apenas dispositivos detectados no sistema
+são exibidos no menu de seleção.
+
+Se não tiver certeza de qual dispositivo
+usar, pesquise antes de prosseguir.
+"
+
+            T[title_baud_help]=" Referência de Baudrate / SoC "
+            T[help_baud_header]="Baudrates suportados por este launcher"
+            T[help_baud_soc_title]="Referência de baudrate para TV Boxes"
+            T[help_baud_or]="ou"
+            T[help_baud_fw_dep]="(depende do firmware)"
+            T[help_baud_vendor_fw]="firmware do fabricante"
+            T[help_baud_footer]="Se não tiver certeza de qual baudrate
+usar, pesquise antes de prosseguir.
+Se aparecer texto corrompido, tente
+alternar entre 115200 e 1500000."
+            ;;
+
+        *)
+            T[backtitle]="picocom Serial Terminal Launcher | TVBox Edition"
+
+            T[help_usage]="Usage: sudo $0 [--lang en|pt]"
+            T[help_opts]="Options:\n  -l, --lang <en|pt>   Set interface language (default: auto-detect)\n  -h, --help           Show this help message"
+
+            T[err_root]="This script must be run as root (sudo)."
+            T[err_usage]="Usage: sudo $0"
+            T[err_missing]="Error: the following required tools are not installed:"
+            T[err_install]="Please install them before running this script."
+
+            T[btn_ok]=" OK "
+            T[btn_select]=" Select "
+            T[btn_back]=" Back "
+            T[btn_exit]=" Exit "
+            T[btn_refresh]=" Refresh "
+            T[btn_launch]=" Launch "
+
+            T[title_error]=" Error "
+            T[msg_no_devices_init]="\nNo serial devices found on this system.\n\nMake sure your USB-Serial adapter is connected.\n"
+
+            T[title_main]=" Main Menu "
+            T[msg_main]="\nWelcome! What would you like to do?\n"
+            T[menu_start]="Start picocom session"
+            T[menu_dev_help]="Device reference (help)"
+            T[menu_baud_help]="Baudrate / SoC reference (help)"
+            T[menu_exit]="Exit"
+
+            T[title_no_dev]=" No Devices Found "
+            T[msg_no_dev_now]="\nNo serial devices detected right now.\n\nConnect your USB-Serial adapter and select Refresh.\n"
+
+            T[title_device]=" Select Serial Device "
+            T[msg_device]="\nOnly devices detected on this system are shown:\n"
+
+            T[title_baud]=" Select Baudrate "
+            T[msg_baud_prefix]="\nChoose the baudrate for"
+
+            T[title_confirm]=" Confirm "
+            T[msg_confirm_head]="Ready to launch picocom."
+            T[lbl_device]="Device:   "
+            T[lbl_baudrate]="Baudrate: "
+            T[msg_confirm_ask]="Launch picocom?"
+
+            T[msg_starting]="Starting:"
+            T[msg_to_exit]="To exit:  Ctrl-A then Ctrl-X"
+
+            T[title_dev_help]=" Device Reference "
+            T[help_dev_body]="
+Devices this launcher can recognize
+=====================================
+
+ttyUSB0 / ttyUSB1 / ttyUSB2
+  USB-Serial adapters (CH340, CP2102, FTDI).
+  Most common when using a USB-to-TTL dongle.
+
+ttyACM0 / ttyACM1
+  CDC-ACM devices (Arduino, STM32, etc.).
+  Shows up when the device acts as a
+  virtual COM port over USB.
+
+ttyAML0 / ttyAML1
+  Amlogic Meson onboard UART.
+  Appears when connecting directly to the
+  board's UART pins (not via USB adapter).
+
+ttyS0 / ttyS1
+  Native motherboard serial ports (legacy).
+  Rare on modern setups.
+
+=====================================
+Only devices detected on your system
+are shown in the selection menu.
+
+If you are unsure which device to use,
+look it up before proceeding.
+"
+
+            T[title_baud_help]=" Baudrate / SoC Reference "
+            T[help_baud_header]="Baudrates this launcher supports"
+            T[help_baud_soc_title]="Baudrate reference for TV Boxes"
+            T[help_baud_or]="or"
+            T[help_baud_fw_dep]="(firmware dependent)"
+            T[help_baud_vendor_fw]="vendor firmware"
+            T[help_baud_footer]="If you are unsure which baudrate
+to use, look it up before proceeding.
+If you see garbage output, try
+switching between 115200 and 1500000."
+            ;;
+    esac
+}
+
+load_strings
+BACKTITLE="${T[backtitle]}"
+
+if [ "$SHOW_HELP" -eq 1 ]; then
+    echo "${T[help_usage]}"
+    echo ""
+    echo -e "${T[help_opts]}"
+    exit 0
+fi
 
 # --- Check sudo ---
 if [ "$EUID" -ne 0 ]; then
-    echo "This script must be run as root (sudo)."
-    echo "Usage: sudo $0"
+    echo "${T[err_root]}"
+    echo "${T[err_usage]}"
     exit 1
 fi
 
@@ -20,12 +274,12 @@ command -v dialog  &>/dev/null || MISSING+=("dialog")
 command -v picocom &>/dev/null || MISSING+=("picocom")
 
 if [ ${#MISSING[@]} -gt 0 ]; then
-    echo "Error: the following required tools are not installed:"
+    echo "${T[err_missing]}"
     for pkg in "${MISSING[@]}"; do
         echo "  - $pkg"
     done
     echo ""
-    echo "Please install them before running this script."
+    echo "${T[err_install]}"
     exit 1
 fi
 
@@ -185,12 +439,12 @@ scan_devices() {
 scan_devices
 
 if [ ${#AVAILABLE_DEVICES[@]} -eq 0 ]; then
-    dialog_size 8 55
+    dialog_size 9 58
     dialog \
         --backtitle "$BACKTITLE" \
-        --ok-label " OK " \
-        --title " Error " \
-        --msgbox "\nNo serial devices found on this system.\n\nMake sure your USB-Serial adapter is connected.\n" \
+        --ok-label "${T[btn_ok]}" \
+        --title "${T[title_error]}" \
+        --msgbox "${T[msg_no_devices_init]}" \
         "${DIALOG_SIZE[@]}"
     clear
     exit 1
@@ -216,42 +470,12 @@ BAUDRATES=(
 # HELP: DEVICE REFERENCE
 # ============================================================
 show_device_help() {
-    dialog_size 28 52
+    dialog_size 28 56
     dialog \
         --backtitle "$BACKTITLE" \
-        --ok-label " OK " \
-        --title " Device Reference " \
-        --msgbox "\
-
-Devices this launcher can recognize
-=====================================
-
-ttyUSB0 / ttyUSB1 / ttyUSB2
-  USB-Serial adapters (CH340, CP2102, FTDI).
-  Most common when using a USB-to-TTL dongle.
-
-ttyACM0 / ttyACM1
-  CDC-ACM devices (Arduino, STM32, etc.).
-  Shows up when the device acts as a
-  virtual COM port over USB.
-
-ttyAML0 / ttyAML1
-  Amlogic Meson onboard UART.
-  Appears when connecting directly to the
-  board's UART pins (not via USB adapter).
-
-ttyS0 / ttyS1
-  Native motherboard serial ports (legacy).
-  Rare on modern setups.
-
-=====================================
-Only devices detected on your system
-are shown in the selection menu.
-
-If you are unsure which device to use,
-look it up before proceeding.
-
-" \
+        --ok-label "${T[btn_ok]}" \
+        --title "${T[title_dev_help]}" \
+        --msgbox "${T[help_dev_body]}" \
         "${DIALOG_SIZE[@]}"
 }
 
@@ -259,32 +483,33 @@ look it up before proceeding.
 # HELP: BAUDRATE / SOC REFERENCE
 # ============================================================
 show_baudrate_help() {
-    dialog_size 34 52
+    dialog_size 34 56
     dialog \
         --backtitle "$BACKTITLE" \
-        --ok-label " OK " \
-        --title " Baudrate / SoC Reference " \
+        --ok-label "${T[btn_ok]}" \
+        --title "${T[title_baud_help]}" \
         --msgbox "\
 
-Baudrates this launcher supports
-==================================
+${T[help_baud_header]}
+======================================
 9600 / 19200 / 38400 / 57600
 115200 / 230400 / 460800 / 921600
 1500000 / 3000000
 
-==================================
-Baudrate reference for TV Boxes
+======================================
+${T[help_baud_soc_title]}
 
 --- AMLOGIC ---
 S905 / S905X / S905W / S905D   115200
 S905X2 / S905X3 / S912         115200
 S922X / A311D                   115200
-S905X4                          115200 or 1500000
-                                (firmware dependent)
+S905X4                          115200 ${T[help_baud_or]} 1500000
+                                ${T[help_baud_fw_dep]}
 
 --- ROCKCHIP ---
 RK3228 / RK3328                 1500000
-RK3399 (vendor firmware)        1500000
+RK3399 (${T[help_baud_vendor_fw]})
+                                1500000
 RK3399 (ChromeOS / Theobroma)  115200
 RK3568 / RK3588                 1500000
 
@@ -292,11 +517,8 @@ RK3568 / RK3588                 1500000
 A64 / H5 / H6                  115200
 H616 / H618                    115200
 
-==================================
-If you are unsure which baudrate
-to use, look it up before proceeding.
-If you see garbage output, try
-switching between 115200 and 1500000.
+======================================
+${T[help_baud_footer]}
 
 " \
         "${DIALOG_SIZE[@]}"
@@ -317,18 +539,18 @@ while true; do
 
         # ---- MAIN MENU ----
         main)
-            dialog_size 14 50 4
+            dialog_size 14 56 4
             CHOICE=$(dialog \
                 --backtitle "$BACKTITLE" \
-                --ok-label " Select " \
-                --cancel-label " Exit " \
-                --title " Main Menu " \
-                --menu "\nWelcome! What would you like to do?\n" \
+                --ok-label "${T[btn_select]}" \
+                --cancel-label "${T[btn_exit]}" \
+                --title "${T[title_main]}" \
+                --menu "${T[msg_main]}" \
                 "${DIALOG_SIZE[@]}" \
-                "1" "Start picocom session" \
-                "2" "Device reference (help)" \
-                "3" "Baudrate / SoC reference (help)" \
-                "4" "Exit" \
+                "1" "${T[menu_start]}" \
+                "2" "${T[menu_dev_help]}" \
+                "3" "${T[menu_baud_help]}" \
+                "4" "${T[menu_exit]}" \
                 3>&1 1>&2 2>&3)
 
             case $? in
@@ -348,13 +570,13 @@ while true; do
             scan_devices
 
             if [ ${#AVAILABLE_DEVICES[@]} -eq 0 ]; then
-                dialog_size 9 55
+                dialog_size 9 58
                 dialog \
                     --backtitle "$BACKTITLE" \
-                    --yes-label " Refresh " \
-                    --no-label " Back " \
-                    --title " No Devices Found " \
-                    --yesno "\nNo serial devices detected right now.\n\nConnect your USB-Serial adapter and select Refresh.\n" \
+                    --yes-label "${T[btn_refresh]}" \
+                    --no-label "${T[btn_back]}" \
+                    --title "${T[title_no_dev]}" \
+                    --yesno "${T[msg_no_dev_now]}" \
                     "${DIALOG_SIZE[@]}"
 
                 if [ $? -eq 0 ]; then
@@ -365,15 +587,15 @@ while true; do
                 continue
             fi
 
-            dialog_size 15 55 10
+            dialog_size 15 60 10
             SELECTED_DEVICE=$(dialog \
                 --backtitle "$BACKTITLE" \
-                --ok-label " Select " \
+                --ok-label "${T[btn_select]}" \
                 --extra-button \
-                --extra-label " Refresh " \
-                --cancel-label " Back " \
-                --title " Select Serial Device " \
-                --menu "\nOnly devices detected on this system are shown:\n" \
+                --extra-label "${T[btn_refresh]}" \
+                --cancel-label "${T[btn_back]}" \
+                --title "${T[title_device]}" \
+                --menu "${T[msg_device]}" \
                 "${DIALOG_SIZE[@]}" \
                 "${DEVICE_ITEMS[@]}" \
                 3>&1 1>&2 2>&3)
@@ -387,13 +609,13 @@ while true; do
 
         # ---- SELECT BAUDRATE ----
         baudrate)
-            dialog_size 18 50 12
+            dialog_size 18 56 12
             SELECTED_BAUD=$(dialog \
                 --backtitle "$BACKTITLE" \
-                --ok-label " Select " \
-                --cancel-label " Back " \
-                --title " Select Baudrate " \
-                --menu "\nChoose the baudrate for /dev/$SELECTED_DEVICE:\n" \
+                --ok-label "${T[btn_select]}" \
+                --cancel-label "${T[btn_back]}" \
+                --title "${T[title_baud]}" \
+                --menu "${T[msg_baud_prefix]} /dev/$SELECTED_DEVICE:\n" \
                 "${DIALOG_SIZE[@]}" \
                 "${BAUD_ITEMS[@]}" \
                 3>&1 1>&2 2>&3)
@@ -407,19 +629,19 @@ while true; do
 
         # ---- CONFIRM ----
         confirm)
-            dialog_size 12 50
+            dialog_size 12 52
             dialog \
                 --backtitle "$BACKTITLE" \
-                --yes-label " Launch " \
-                --no-label " Back " \
-                --title " Confirm " \
+                --yes-label "${T[btn_launch]}" \
+                --no-label "${T[btn_back]}" \
+                --title "${T[title_confirm]}" \
                 --yesno "\
-\nReady to launch picocom.\n\
+\n${T[msg_confirm_head]}\n\
 \n\
-  Device:    /dev/$SELECTED_DEVICE\n\
-  Baudrate:  $SELECTED_BAUD bps\n\
+  ${T[lbl_device]} /dev/$SELECTED_DEVICE\n\
+  ${T[lbl_baudrate]} $SELECTED_BAUD bps\n\
 \n\
-Launch picocom?\n" \
+${T[msg_confirm_ask]}\n" \
                 "${DIALOG_SIZE[@]}"
 
             if [ $? -eq 0 ]; then
@@ -432,8 +654,8 @@ Launch picocom?\n" \
         # ---- LAUNCH ----
         launch)
             clear
-            echo "Starting: picocom -b $SELECTED_BAUD /dev/$SELECTED_DEVICE"
-            echo "To exit:  Ctrl-A then Ctrl-X"
+            echo "${T[msg_starting]} picocom -b $SELECTED_BAUD /dev/$SELECTED_DEVICE"
+            echo "${T[msg_to_exit]}"
             echo ""
             sleep 1
             exec picocom -b "$SELECTED_BAUD" "/dev/$SELECTED_DEVICE"
