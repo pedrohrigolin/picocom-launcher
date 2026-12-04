@@ -122,16 +122,16 @@ load_strings() {
 Dispositivos que este launcher reconhece
 =========================================
 
-ttyUSB0 / ttyUSB1 / ttyUSB2
+ttyUSB* (ttyUSB0, ttyUSB1, ...)
   Adaptadores USB-Serial (CH340, CP2102, FTDI).
   Mais comum ao usar um dongle USB-para-TTL.
 
-ttyACM0 / ttyACM1
+ttyACM* (ttyACM0, ttyACM1, ...)
   Dispositivos CDC-ACM (Arduino, STM32, etc.).
   Aparece quando o dispositivo atua como uma
   porta COM virtual via USB.
 
-ttyAML0 / ttyAML1
+ttyAML* (ttyAML0, ttyAML1, ...)
   UART nativa Amlogic Meson.
   Aparece ao conectar diretamente nos pinos
   UART da placa (sem adaptador USB).
@@ -211,16 +211,16 @@ alternar entre 115200 e 1500000."
 Devices this launcher can recognize
 =====================================
 
-ttyUSB0 / ttyUSB1 / ttyUSB2
+ttyUSB* (ttyUSB0, ttyUSB1, ...)
   USB-Serial adapters (CH340, CP2102, FTDI).
   Most common when using a USB-to-TTL dongle.
 
-ttyACM0 / ttyACM1
+ttyACM* (ttyACM0, ttyACM1, ...)
   CDC-ACM devices (Arduino, STM32, etc.).
   Shows up when the device acts as a
   virtual COM port over USB.
 
-ttyAML0 / ttyAML1
+ttyAML* (ttyAML0, ttyAML1, ...)
   Amlogic Meson onboard UART.
   Appears when connecting directly to the
   board's UART pins (not via USB adapter).
@@ -410,29 +410,23 @@ dialog_size() {
 }
 
 # ============================================================
-# KNOWN DEVICES LIST
+# DEVICE DETECTION
 # ============================================================
-ALL_DEVICES=(
-    "ttyUSB0"
-    "ttyUSB1"
-    "ttyUSB2"
-    "ttyACM0"
-    "ttyACM1"
-    "ttyAML0"
-    "ttyAML1"
-    "ttyS0"
-    "ttyS1"
-)
-
-# Scan for devices currently present on the system
+# Dynamically scans /dev for USB-Serial, CDC-ACM, and Amlogic UART devices,
+# plus legacy ttyS0/ttyS1 (avoiding a wildcard on ttyS* which would list
+# up to 32 phantom 8250 ports on x86 Linux).
 scan_devices() {
     AVAILABLE_DEVICES=()
     DEVICE_ITEMS=()
-    for dev in "${ALL_DEVICES[@]}"; do
-        if [ -e "/dev/$dev" ]; then
-            AVAILABLE_DEVICES+=("$dev")
-            DEVICE_ITEMS+=("$dev" "/dev/$dev")
-        fi
+
+    local path dev
+    for path in /dev/ttyUSB* /dev/ttyACM* /dev/ttyAML* /dev/ttyS0 /dev/ttyS1; do
+        [ -c "$path" ] || continue
+        dev="${path#/dev/}"
+        [[ "$dev" =~ ^tty(USB|ACM|AML)[0-9]+$ || "$dev" =~ ^ttyS[01]$ ]] || continue
+
+        AVAILABLE_DEVICES+=("$dev")
+        DEVICE_ITEMS+=("$dev" "$path")
     done
 }
 
