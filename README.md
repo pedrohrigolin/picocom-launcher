@@ -84,14 +84,14 @@ Use `picocom-launcher --help` para ver as opções disponíveis.
 
 Ao iniciar, você verá o menu principal com quatro opções:
 
-- **Start picocom session** — inicia o processo de seleção e abre o picocom
-- **Device reference (help)** — lista todos os devices que o launcher reconhece com uma breve descrição de cada um
-- **Baudrate / SoC reference (help)** — lista todos os baudrates disponíveis e uma tabela de referência por SoC (Amlogic, Rockchip, Allwinner)
-- **Exit** — encerra o launcher
+- **Iniciar sessão picocom** (*Start picocom session*) — inicia o processo de seleção e abre o picocom
+- **Referência de dispositivos (ajuda)** (*Device reference*) — lista todas as famílias de devices que o launcher reconhece com uma breve descrição de cada uma
+- **Referência de baudrate / SoC (ajuda)** (*Baudrate / SoC reference*) — lista todos os baudrates disponíveis e uma tabela de referência por SoC (Amlogic, Rockchip, Allwinner)
+- **Sair** (*Exit*) — encerra o launcher
 
 ### Seleção de device
 
-Exibe apenas os devices seriais detectados no sistema no momento da seleção. A lista é atualizada automaticamente toda vez que você entra nessa tela — e, se esquecer de plugar o adaptador antes de abrir o launcher, basta conectar e selecionar **Atualizar** (**Refresh**) sem precisar fechar o programa.
+Exibe apenas os devices seriais detectados dinamicamente no sistema no momento da seleção (`ttyUSB*`, `ttyACM*`, `ttyAML*`, `ttyS0` e `ttyS1`). A lista é atualizada automaticamente toda vez que você entra nessa tela — e, se esquecer de plugar o adaptador antes de abrir o launcher, basta conectar e selecionar **Atualizar** (*Refresh*) sem precisar fechar o programa.
 
 ### Seleção de baudrate
 
@@ -99,11 +99,11 @@ Exibe todos os baudrates disponíveis. Use a tabela de referência do menu de aj
 
 ### Confirmação
 
-Antes de abrir o picocom, é exibida uma tela de confirmação com o device e baudrate selecionados. Confirme com **Launch** ou volte com **Back**.
+Antes de abrir o picocom, é exibida uma tela de confirmação com o device e baudrate selecionados. Confirme com **Iniciar** (*Launch*) ou volte com **Voltar** (*Back*).
 
 ### Navegação
 
-Em qualquer tela de seleção, o botão **Back** volta para a tela anterior sem encerrar o programa. O botão **Exit** só aparece no menu principal.
+Em qualquer tela de seleção, o botão **Voltar** (*Back*) retorna para a tela anterior sem encerrar o programa. O botão **Sair** (*Exit*) só aparece no menu principal.
 
 ### Encerrando o picocom
 
@@ -119,9 +119,9 @@ Ctrl-A  →  Ctrl-X
 
 | Device | Quando aparece |
 |---|---|
-| `ttyUSB0` / `ttyUSB1` / `ttyUSB2` | Adaptadores USB-Serial (CH340, CP2102, FTDI) |
-| `ttyACM0` / `ttyACM1` | Dispositivos CDC-ACM (Arduino, STM32, etc.) |
-| `ttyAML0` / `ttyAML1` | UART nativa Amlogic Meson (conexão direta nos pinos da placa) |
+| `ttyUSB*` (`ttyUSB0`, `ttyUSB1`, ...) | Adaptadores USB-Serial (CH340, CP2102, FTDI) |
+| `ttyACM*` (`ttyACM0`, `ttyACM1`, ...) | Dispositivos CDC-ACM (Arduino, STM32, etc.) |
+| `ttyAML*` (`ttyAML0`, `ttyAML1`, ...) | UART nativa Amlogic Meson (conexão direta nos pinos da placa) |
 | `ttyS0` / `ttyS1` | Portas seriais nativas da placa-mãe (legado) |
 
 ---

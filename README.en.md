@@ -91,7 +91,7 @@ On startup, you'll see the main menu with four options:
 
 ### Device selection
 
-Shows only the serial devices detected on the system at the time of selection. The list is rescanned automatically every time you enter this screen — if you forgot to plug in your adapter before opening the launcher, just connect it and select **Refresh** without having to close and reopen the program.
+Shows only the serial devices dynamically detected on the system at the time of selection (`ttyUSB*`, `ttyACM*`, `ttyAML*`, `ttyS0`, and `ttyS1`). The list is rescanned automatically every time you enter this screen — if you forgot to plug in your adapter before opening the launcher, just connect it and select **Refresh** without having to close and reopen the program.
 
 ### Baudrate selection
 
@@ -119,9 +119,9 @@ Ctrl-A  →  Ctrl-X
 
 | Device | When it appears |
 |---|---|
-| `ttyUSB0` / `ttyUSB1` / `ttyUSB2` | USB-Serial adapters (CH340, CP2102, FTDI) |
-| `ttyACM0` / `ttyACM1` | CDC-ACM devices (Arduino, STM32, etc.) |
-| `ttyAML0` / `ttyAML1` | Amlogic Meson onboard UART (direct connection to board pins) |
+| `ttyUSB*` (`ttyUSB0`, `ttyUSB1`, ...) | USB-Serial adapters (CH340, CP2102, FTDI) |
+| `ttyACM*` (`ttyACM0`, `ttyACM1`, ...) | CDC-ACM devices (Arduino, STM32, etc.) |
+| `ttyAML*` (`ttyAML0`, `ttyAML1`, ...) | Amlogic Meson onboard UART (direct connection to board pins) |
 | `ttyS0` / `ttyS1` | Native motherboard serial ports (legacy) |
 
 ---
