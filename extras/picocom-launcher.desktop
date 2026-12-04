@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=picocom Launcher
+GenericName=Serial Terminal Launcher
+GenericName[pt_BR]=Lançador de Terminal Serial
+Comment=Interactive menu to launch picocom serial terminal sessions
+Comment[pt_BR]=Menu interativo para iniciar sessões de terminal serial com picocom
+Icon=picocom_launcher
+TryExec=picocom-launcher
+Exec=sudo picocom-launcher
+Terminal=true
+StartupNotify=false
+Categories=System;TerminalEmulator;
+Keywords=serial;uart;tty;picocom;ttl;usb;console;terminal;tvbox;
+Keywords[pt_BR]=serial;uart;tty;picocom;ttl;usb;console;terminal;tvbox;

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Fundo escuro limpo estilo terminal Linux -->
+    <linearGradient id="termBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E1E24" />
+      <stop offset="100%" stop-color="#121216" />
+    </linearGradient>
+
+    <!-- Sombra suave para destacar no desktop -->
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <!-- Janela Principal do Terminal (Squircle / Arredondada) -->
+  <rect x="36" y="48" width="440" height="416" rx="44" ry="44" fill="url(#termBg)" stroke="#32323E" stroke-width="4" filter="url(#shadow)" />
+
+  <!-- Barra de Título Minimalista -->
+  <path d="M 38 92 C 38 68.8 56.8 50 80 50 H 432 C 455.2 50 474 68.8 474 92 V 114 H 38 Z" fill="#282832" />
+  <line x1="38" y1="114" x2="474" y2="114" stroke="#363644" stroke-width="2" />
+
+  <!-- Botões da janela (estilo Ubuntu/GNOME) -->
+  <circle cx="76" cy="82" r="9" fill="#E95420" />
+  <circle cx="106" cy="82" r="9" fill="#5E5C64" />
+  <circle cx="136" cy="82" r="9" fill="#5E5C64" />
+
+  <!-- Título discreto na barra -->
+  <text x="256" y="88" font-family="monospace, 'DejaVu Sans Mono', 'Ubuntu Mono'" font-size="20" font-weight="bold" fill="#A1A1AA" text-anchor="middle">picocom</text>
+
+  <!-- Conteúdo do Terminal iniciando o picocom -->
+  <g font-family="monospace, 'DejaVu Sans Mono', 'Ubuntu Mono'" font-size="23" letter-spacing="-0.5">
+    
+    <!-- Linha 1: Prompt + Comando -->
+    <text x="64" y="162" font-weight="bold">
+      <tspan fill="#4ADE80">$</tspan>
+      <tspan fill="#F8FAFC"> picocom</tspan>
+      <tspan fill="#38BDF8"> -b 115200</tspan>
+    </text>
+
+    <!-- Linha 2: Device -->
+    <text x="86" y="196" font-weight="bold" fill="#FBBF24">/dev/ttyUSB0</text>
+
+    <!-- Linha 3: Versão -->
+    <text x="64" y="236" font-size="20" fill="#94A3B8">picocom v3.1</text>
+
+    <!-- Linhas 4 e 5: Output clássico de inicialização do picocom -->
+    <text x="64" y="280" font-size="20">
+      <tspan fill="#CBD5E1">port is     : </tspan>
+      <tspan fill="#F8FAFC">/dev/ttyUSB0</tspan>
+    </text>
+    <text x="64" y="310" font-size="20">
+      <tspan fill="#CBD5E1">baudrate is : </tspan>
+      <tspan fill="#F8FAFC">115200</tspan>
+    </text>
+
+    <!-- Linha 6: Status pronto -->
+    <text x="64" y="362" font-size="21" font-weight="bold" fill="#4ADE80">Terminal ready</text>
+
+    <!-- Linha 7: Prompt ativo + Cursor sólido -->
+    <text x="64" y="412" font-size="24" font-weight="bold" fill="#E2E8F0">&gt;&gt;&gt;</text>
+    <rect x="120" y="391" width="15" height="26" rx="2" fill="#F8FAFC" />
+  </g>
+</svg>
