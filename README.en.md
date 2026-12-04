@@ -4,7 +4,7 @@
 
 I constantly use picocom to monitor the serial log of TV boxes, and I kept forgetting the right baudrate for each SoC or wasting time looking up settings I use all the time. I got tired of it and decided to create a small interactive menu with the most common options already pre-configured.
 
-The script was developed with the help of Claude (Anthropic) and reviewed by me. I'm making it available for anyone who finds themselves in the same situation.
+The script was developed with the help of Claude (Anthropic) and Gemini (Google) and reviewed by me. I'm making it available for anyone who finds themselves in the same situation.
 
 ---
 
@@ -16,7 +16,7 @@ The script was developed with the help of Claude (Anthropic) and reviewed by me.
 picocom -b <baudrate> /dev/<device>
 ```
 
-All the launcher does is help you pick the right serial device and baudrate through menus, without having to memorize or look anything up.
+All the launcher does is help you pick the right serial device and baudrate through menus, without having to memorize or look anything up. It also auto-detects the system language (**English** or **Portuguese**), automatically adapts dialog dimensions to fit your terminal size, and lets you refresh the device list without closing the launcher.
 
 ---
 
@@ -52,6 +52,15 @@ sudo chmod +x /usr/local/bin/picocom-launcher
 
 That's it. The launcher can now be called from anywhere on the system.
 
+**4. (Optional) Install the icon and desktop menu shortcut:**
+
+```bash
+sudo install -Dm644 extras/picocom_launcher.svg /usr/local/share/icons/hicolor/scalable/apps/picocom_launcher.svg
+sudo install -Dm644 extras/picocom-launcher.desktop /usr/local/share/applications/picocom-launcher.desktop
+sudo gtk-update-icon-cache -f /usr/local/share/icons/hicolor 2>/dev/null || true
+sudo update-desktop-database /usr/local/share/applications 2>/dev/null || true
+```
+
 ---
 
 ## How to use
@@ -61,6 +70,15 @@ Run with sudo from anywhere:
 ```bash
 sudo picocom-launcher
 ```
+
+The interface language is auto-detected (`en` or `pt-BR`), and can also be overridden via CLI:
+
+```bash
+sudo picocom-launcher --lang en
+sudo picocom-launcher --lang pt
+```
+
+Run `picocom-launcher --help` to see all available options.
 
 ### Main menu
 
@@ -73,7 +91,7 @@ On startup, you'll see the main menu with four options:
 
 ### Device selection
 
-Shows only the serial devices detected on the system at the time of execution. Disconnected devices will not appear in the list.
+Shows only the serial devices detected on the system at the time of selection. The list is rescanned automatically every time you enter this screen — if you forgot to plug in your adapter before opening the launcher, just connect it and select **Refresh** without having to close and reopen the program.
 
 ### Baudrate selection
 

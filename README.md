@@ -4,7 +4,7 @@
 
 Eu uso o picocom constantemente para monitorar o log serial de TV boxes, e vivia esquecendo o baudrate certo para cada SoC ou perdendo tempo pesquisando configurações que uso com frequência. Cansei disso e resolvi criar um pequeno menu interativo com as opções mais comuns já pré-configuradas.
 
-O script foi desenvolvido com a ajuda do Claude (Anthropic) e revisado por mim. Estou disponibilizando para quem passar pela mesma situação.
+O script foi desenvolvido com a ajuda do Claude (Anthropic) e do Gemini (Google) e revisado por mim. Estou disponibilizando para quem passar pela mesma situação.
 
 ---
 
@@ -16,7 +16,7 @@ O `picocom-launcher` é um wrapper interativo para o `picocom`. Por baixo dos pa
 picocom -b <baudrate> /dev/<device>
 ```
 
-Tudo que o launcher faz é te ajudar a escolher o device serial e o baudrate certos através de menus, sem precisar decorar ou pesquisar nada.
+Tudo que o launcher faz é te ajudar a escolher o device serial e o baudrate certos através de menus, sem precisar decorar ou pesquisar nada. Ele também detecta o idioma do sistema (**Português** ou **Inglês**), ajusta automaticamente o tamanho das janelas ao tamanho do terminal e permite atualizar a lista de dispositivos sem precisar fechar o programa.
 
 ---
 
@@ -52,6 +52,15 @@ sudo chmod +x /usr/local/bin/picocom-launcher
 
 Pronto. Agora o launcher pode ser chamado de qualquer lugar do sistema.
 
+**4. (Opcional) Instalar o ícone e o atalho no menu de aplicativos:**
+
+```bash
+sudo install -Dm644 extras/picocom_launcher.svg /usr/local/share/icons/hicolor/scalable/apps/picocom_launcher.svg
+sudo install -Dm644 extras/picocom-launcher.desktop /usr/local/share/applications/picocom-launcher.desktop
+sudo gtk-update-icon-cache -f /usr/local/share/icons/hicolor 2>/dev/null || true
+sudo update-desktop-database /usr/local/share/applications 2>/dev/null || true
+```
+
 ---
 
 ## Como usar
@@ -61,6 +70,15 @@ Execute com sudo de qualquer lugar:
 ```bash
 sudo picocom-launcher
 ```
+
+O idioma da interface é detectado automaticamente (`pt-BR` ou `en`), mas pode ser forçado via linha de comando:
+
+```bash
+sudo picocom-launcher --lang pt
+sudo picocom-launcher --lang en
+```
+
+Use `picocom-launcher --help` para ver as opções disponíveis.
 
 ### Menu principal
 
@@ -73,7 +91,7 @@ Ao iniciar, você verá o menu principal com quatro opções:
 
 ### Seleção de device
 
-Exibe apenas os devices seriais detectados no sistema no momento da execução. Devices não conectados não aparecem na lista.
+Exibe apenas os devices seriais detectados no sistema no momento da seleção. A lista é atualizada automaticamente toda vez que você entra nessa tela — e, se esquecer de plugar o adaptador antes de abrir o launcher, basta conectar e selecionar **Atualizar** (**Refresh**) sem precisar fechar o programa.
 
 ### Seleção de baudrate
 
