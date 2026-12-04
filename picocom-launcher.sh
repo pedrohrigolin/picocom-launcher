@@ -18,7 +18,7 @@ normalize_lang() {
 }
 
 detect_lang() {
-    local locale="${PICOCOM_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-${LANGUAGE:-}}}}}"
+    local locale="${LC_ALL:-${LC_MESSAGES:-${LANG:-${LANGUAGE:-}}}}"
     locale="${locale%%:*}"
     locale="${locale%%.*}"
     locale="${locale%%@*}"
