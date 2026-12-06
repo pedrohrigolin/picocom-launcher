@@ -141,3 +141,9 @@ Ctrl-A  →  Ctrl-X
 | Allwinner | A64 / H5 / H6 / H616 / H618 | 115200 |
 
 > If you see garbage output in the terminal, try switching between 115200 and 1500000.
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

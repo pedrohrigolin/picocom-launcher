@@ -141,3 +141,9 @@ Ctrl-A  →  Ctrl-X
 | Allwinner | A64 / H5 / H6 / H616 / H618 | 115200 |
 
 > Se aparecer caracteres sem sentido no terminal, tente alternar entre 115200 e 1500000.
+
+---
+
+## Licença
+
+Este projeto está licenciado sob a [Licença MIT](LICENSE).
