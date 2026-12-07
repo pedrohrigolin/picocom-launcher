@@ -14,9 +14,11 @@ The script was developed with the help of Claude (Anthropic) and Gemini (Google)
 
 ```bash
 picocom -b <baudrate> /dev/<device>
+# or, when logging is enabled:
+picocom -b <baudrate> --logfile <file> /dev/<device>
 ```
 
-All the launcher does is help you pick the right serial device and baudrate through menus, without having to memorize or look anything up. It also auto-detects the system language (**English** or **Portuguese**), automatically adapts dialog dimensions to fit your terminal size, and lets you refresh the device list without closing the launcher.
+All the launcher does is help you pick the right serial device, baudrate, and optionally record the session to a log file through menus, without having to memorize or look anything up. It also auto-detects the system language (**English** or **Portuguese**), automatically adapts dialog dimensions to fit your terminal size, and lets you refresh the device list without closing the launcher.
 
 ---
 
@@ -82,9 +84,10 @@ Run `picocom-launcher --help` to see all available options.
 
 ### Main menu
 
-On startup, you'll see the main menu with four options:
+On startup, you'll see the main menu with five options:
 
 - **Start picocom session** — begins the selection process and opens picocom
+- **Start picocom session with logfile** — begins the selection process and records serial output to a file using `--logfile`
 - **Device reference (help)** — lists all devices the launcher can recognize with a brief description of each
 - **Baudrate / SoC reference (help)** — lists all available baudrates and a reference table by SoC (Amlogic, Rockchip, Allwinner)
 - **Exit** — closes the launcher
@@ -97,9 +100,19 @@ Shows only the serial devices dynamically detected on the system at the time of 
 
 Shows all available baudrates. Use the reference table in the help menu if you're unsure which one to use for your SoC.
 
+### Setting the logfile
+
+Shown only when choosing **Start picocom session with logfile**. The field is pre-filled with a suggested name (`<device>_<YYYY-MM-DD_HH-MM-SS>.log`):
+
+- **File name only** (e.g., `boot.log`) — saved in `~/picocom-launcher-logfiles/` (the folder is created automatically on launch and owned by your regular user rather than `root`).
+- **Full or relative path** (e.g., `/home/user/logfile.txt` or `~/Desktop/boot.log`) — validates that the target directory exists and saves there.
+- **Reset** — restores the default suggested file name at any time.
+
+At the top of the logfile, the launcher automatically writes a session header with the date/time, device, and baudrate (if the file already exists, the new session is appended with a fresh header).
+
 ### Confirmation
 
-Before opening picocom, a confirmation screen is shown with the selected device and baudrate. Confirm with **Launch** or go back with **Back**.
+Before opening picocom, a confirmation screen is shown with the selected device, baudrate, and (when enabled) logfile path. Confirm with **Launch** or go back with **Back**.
 
 ### Navigation
 

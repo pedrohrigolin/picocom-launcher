@@ -87,14 +87,15 @@ load_strings() {
             T[btn_back]=" Voltar "
             T[btn_exit]=" Sair "
             T[btn_refresh]=" Atualizar "
+            T[btn_reset]=" Resetar "
             T[btn_launch]=" Iniciar "
 
             T[title_error]=" Erro "
-            T[msg_no_devices_init]="\nNenhum dispositivo serial encontrado neste sistema.\n\nVerifique se o adaptador USB-Serial está conectado.\n"
 
             T[title_main]=" Menu Principal "
             T[msg_main]="\nBem-vindo! O que você deseja fazer?\n"
             T[menu_start]="Iniciar sessão picocom"
+            T[menu_start_log]="Iniciar sessão picocom com logfile"
             T[menu_dev_help]="Referência de dispositivos (ajuda)"
             T[menu_baud_help]="Referência de baudrate / SoC (ajuda)"
             T[menu_exit]="Sair"
@@ -108,13 +109,23 @@ load_strings() {
             T[title_baud]=" Selecionar Baudrate "
             T[msg_baud_prefix]="\nEscolha o baudrate para"
 
+            T[title_logfile]=" Definir Logfile "
+            T[msg_logfile]="\nDigite apenas um nome de arquivo para salvar em:\n  ~/picocom-launcher-logfiles/\n\nOu informe um caminho completo (ex.: /home/usuario/log.txt):\n"
+            T[msg_log_empty]="\nInforme um nome ou caminho válido para o logfile.\n"
+            T[msg_log_is_dir]="\nO caminho informado é um diretório.\nInclua também o nome do arquivo (ex.: /caminho/arquivo.log).\n"
+            T[msg_log_no_dir_prefix]="\nO diretório abaixo não existe:\n\n  "
+            T[msg_log_no_dir_suffix]="\n\nVerifique o caminho e tente novamente.\n"
+            T[err_log_write]="Erro: não foi possível preparar o logfile em:"
+
             T[title_confirm]=" Confirmar "
             T[msg_confirm_head]="Pronto para iniciar o picocom."
             T[lbl_device]="Dispositivo:"
             T[lbl_baudrate]="Baudrate:   "
+            T[lbl_logfile]="Logfile:    "
             T[msg_confirm_ask]="Iniciar o picocom?"
 
             T[msg_starting]="Iniciando:"
+            T[msg_logfile_info]="Logfile:  "
             T[msg_to_exit]="Para sair: Ctrl-A e depois Ctrl-X"
 
             T[title_dev_help]=" Referência de Dispositivos "
@@ -176,14 +187,15 @@ alternar entre 115200 e 1500000."
             T[btn_back]=" Back "
             T[btn_exit]=" Exit "
             T[btn_refresh]=" Refresh "
+            T[btn_reset]=" Reset "
             T[btn_launch]=" Launch "
 
             T[title_error]=" Error "
-            T[msg_no_devices_init]="\nNo serial devices found on this system.\n\nMake sure your USB-Serial adapter is connected.\n"
 
             T[title_main]=" Main Menu "
             T[msg_main]="\nWelcome! What would you like to do?\n"
             T[menu_start]="Start picocom session"
+            T[menu_start_log]="Start picocom session with logfile"
             T[menu_dev_help]="Device reference (help)"
             T[menu_baud_help]="Baudrate / SoC reference (help)"
             T[menu_exit]="Exit"
@@ -197,13 +209,23 @@ alternar entre 115200 e 1500000."
             T[title_baud]=" Select Baudrate "
             T[msg_baud_prefix]="\nChoose the baudrate for"
 
+            T[title_logfile]=" Set Logfile "
+            T[msg_logfile]="\nEnter a file name only to save in:\n  ~/picocom-launcher-logfiles/\n\nOr enter a full path (e.g., /home/user/log.txt):\n"
+            T[msg_log_empty]="\nPlease enter a valid file name or path for the logfile.\n"
+            T[msg_log_is_dir]="\nThe specified path is a directory.\nPlease include a file name as well (e.g., /path/file.log).\n"
+            T[msg_log_no_dir_prefix]="\nThe directory below does not exist:\n\n  "
+            T[msg_log_no_dir_suffix]="\n\nCheck the path and try again.\n"
+            T[err_log_write]="Error: could not prepare logfile at:"
+
             T[title_confirm]=" Confirm "
             T[msg_confirm_head]="Ready to launch picocom."
             T[lbl_device]="Device:   "
             T[lbl_baudrate]="Baudrate: "
+            T[lbl_logfile]="Logfile:  "
             T[msg_confirm_ask]="Launch picocom?"
 
             T[msg_starting]="Starting:"
+            T[msg_logfile_info]="Logfile:  "
             T[msg_to_exit]="To exit:  Ctrl-A then Ctrl-X"
 
             T[title_dev_help]=" Device Reference "
@@ -430,20 +452,6 @@ scan_devices() {
     done
 }
 
-scan_devices
-
-if [ ${#AVAILABLE_DEVICES[@]} -eq 0 ]; then
-    dialog_size 9 58
-    dialog \
-        --backtitle "$BACKTITLE" \
-        --ok-label "${T[btn_ok]}" \
-        --title "${T[title_error]}" \
-        --msgbox "${T[msg_no_devices_init]}" \
-        "${DIALOG_SIZE[@]}"
-    clear
-    exit 1
-fi
-
 # ============================================================
 # BAUDRATES LIST
 # ============================================================
@@ -519,6 +527,54 @@ ${T[help_baud_footer]}
 }
 
 # ============================================================
+# LOGFILE HELPERS
+# ============================================================
+REAL_USER="${SUDO_USER:-${USER:-root}}"
+REAL_HOME=$(getent passwd "$REAL_USER" 2>/dev/null | cut -d: -f6)
+[ -z "$REAL_HOME" ] && REAL_HOME="${HOME:-/root}"
+DEFAULT_LOG_DIR="$REAL_HOME/picocom-launcher-logfiles"
+
+chown_to_real_user() {
+    local target="$1"
+    if [ -n "${SUDO_USER:-}" ]; then
+        local grp
+        grp=$(id -gn "$SUDO_USER" 2>/dev/null) || grp="$SUDO_USER"
+        chown "$SUDO_USER:$grp" "$target" 2>/dev/null || true
+    fi
+}
+
+prepare_logfile() {
+    local filepath="$1"
+    local parent_dir
+    local existed_nonempty=0
+
+    parent_dir=$(dirname "$filepath")
+
+    if [ ! -d "$parent_dir" ]; then
+        mkdir -p "$parent_dir" || return 1
+        chown_to_real_user "$parent_dir"
+    fi
+
+    [ -s "$filepath" ] && existed_nonempty=1
+
+    if [ ! -e "$filepath" ]; then
+        : > "$filepath" || return 1
+        chown_to_real_user "$filepath"
+    fi
+
+    {
+        [ "$existed_nonempty" -eq 1 ] && echo ""
+        echo "# ============================================================"
+        echo "# picocom-launcher"
+        echo "# Date:     $(date '+%Y-%m-%d %H:%M:%S %z')"
+        echo "# Device:   /dev/$SELECTED_DEVICE"
+        echo "# Baudrate: $SELECTED_BAUD bps"
+        echo "# ============================================================"
+        echo ""
+    } >> "$filepath" || return 1
+}
+
+# ============================================================
 # MAIN LOOP
 # ============================================================
 BAUD_ITEMS=()
@@ -526,6 +582,9 @@ for baud in "${BAUDRATES[@]}"; do
     BAUD_ITEMS+=("$baud" "bps")
 done
 
+USE_LOGFILE=0
+LOGFILE_INPUT=""
+LOGFILE_PATH=""
 STEP="main"
 
 while true; do
@@ -533,7 +592,7 @@ while true; do
 
         # ---- MAIN MENU ----
         main)
-            dialog_size 14 56 4
+            dialog_size 15 62 5
             CHOICE=$(dialog \
                 --backtitle "$BACKTITLE" \
                 --ok-label "${T[btn_select]}" \
@@ -542,9 +601,10 @@ while true; do
                 --menu "${T[msg_main]}" \
                 "${DIALOG_SIZE[@]}" \
                 "1" "${T[menu_start]}" \
-                "2" "${T[menu_dev_help]}" \
-                "3" "${T[menu_baud_help]}" \
-                "4" "${T[menu_exit]}" \
+                "2" "${T[menu_start_log]}" \
+                "3" "${T[menu_dev_help]}" \
+                "4" "${T[menu_baud_help]}" \
+                "5" "${T[menu_exit]}" \
                 3>&1 1>&2 2>&3)
 
             case $? in
@@ -552,10 +612,11 @@ while true; do
             esac
 
             case "$CHOICE" in
-                1) STEP="device" ;;
-                2) show_device_help ;;
-                3) show_baudrate_help ;;
-                4) clear; exit 0 ;;
+                1) USE_LOGFILE=0; LOGFILE_PATH=""; STEP="device" ;;
+                2) USE_LOGFILE=1; LOGFILE_INPUT=""; LOGFILE_PATH=""; STEP="device" ;;
+                3) show_device_help ;;
+                4) show_baudrate_help ;;
+                5) clear; exit 0 ;;
             esac
             ;;
 
@@ -616,30 +677,133 @@ while true; do
 
             if [ $? -ne 0 ]; then
                 STEP="device"
+            elif [ "$USE_LOGFILE" -eq 1 ]; then
+                STEP="logfile"
             else
                 STEP="confirm"
             fi
             ;;
 
+        # ---- SET LOGFILE ----
+        logfile)
+            [ -z "$LOGFILE_INPUT" ] && LOGFILE_INPUT="${SELECTED_DEVICE}_$(date +%Y-%m-%d_%H-%M-%S).log"
+
+            dialog_size 14 66
+            RAW_INPUT=$(dialog \
+                --backtitle "$BACKTITLE" \
+                --ok-label "${T[btn_select]}" \
+                --extra-button \
+                --extra-label "${T[btn_reset]}" \
+                --cancel-label "${T[btn_back]}" \
+                --title "${T[title_logfile]}" \
+                --inputbox "${T[msg_logfile]}" \
+                "${DIALOG_SIZE[@]}" \
+                "$LOGFILE_INPUT" \
+                3>&1 1>&2 2>&3)
+
+            case $? in
+                0) ;;
+                3) LOGFILE_INPUT=""; continue ;;
+                *) STEP="baudrate"; continue ;;
+            esac
+
+            # Trim leading and trailing whitespace
+            RAW_INPUT="${RAW_INPUT#"${RAW_INPUT%%[![:space:]]*}"}"
+            RAW_INPUT="${RAW_INPUT%"${RAW_INPUT##*[![:space:]]}"}"
+            LOGFILE_INPUT="$RAW_INPUT"
+
+            if [ -z "$RAW_INPUT" ]; then
+                dialog_size 8 56
+                dialog \
+                    --backtitle "$BACKTITLE" \
+                    --ok-label "${T[btn_ok]}" \
+                    --title "${T[title_error]}" \
+                    --msgbox "${T[msg_log_empty]}" \
+                    "${DIALOG_SIZE[@]}"
+                continue
+            fi
+
+            if [[ "$RAW_INPUT" == */ ]] || [ "$RAW_INPUT" = "~" ]; then
+                dialog_size 9 62
+                dialog \
+                    --backtitle "$BACKTITLE" \
+                    --ok-label "${T[btn_ok]}" \
+                    --title "${T[title_error]}" \
+                    --msgbox "${T[msg_log_is_dir]}" \
+                    "${DIALOG_SIZE[@]}"
+                continue
+            fi
+
+            case "$RAW_INPUT" in
+                \~/*) LOGFILE_PATH="$REAL_HOME/${RAW_INPUT#\~/}" ;;
+                /*)   LOGFILE_PATH="$RAW_INPUT" ;;
+                ./*|../*)
+                    LOGFILE_PATH=$(realpath -m "$RAW_INPUT" 2>/dev/null || echo "$PWD/$RAW_INPUT")
+                    ;;
+                *)    LOGFILE_PATH="$DEFAULT_LOG_DIR/$RAW_INPUT" ;;
+            esac
+
+            if [ -d "$LOGFILE_PATH" ]; then
+                dialog_size 9 62
+                dialog \
+                    --backtitle "$BACKTITLE" \
+                    --ok-label "${T[btn_ok]}" \
+                    --title "${T[title_error]}" \
+                    --msgbox "${T[msg_log_is_dir]}" \
+                    "${DIALOG_SIZE[@]}"
+                continue
+            fi
+
+            LOGFILE_DIR=$(dirname "$LOGFILE_PATH")
+            if [ "$LOGFILE_DIR" != "$DEFAULT_LOG_DIR" ] && [ ! -d "$LOGFILE_DIR" ]; then
+                dialog_size 11 64
+                dialog \
+                    --backtitle "$BACKTITLE" \
+                    --ok-label "${T[btn_ok]}" \
+                    --title "${T[title_error]}" \
+                    --msgbox "${T[msg_log_no_dir_prefix]}${LOGFILE_DIR}${T[msg_log_no_dir_suffix]}" \
+                    "${DIALOG_SIZE[@]}"
+                continue
+            fi
+
+            STEP="confirm"
+            ;;
+
         # ---- CONFIRM ----
         confirm)
-            dialog_size 12 52
-            dialog \
-                --backtitle "$BACKTITLE" \
-                --yes-label "${T[btn_launch]}" \
-                --no-label "${T[btn_back]}" \
-                --title "${T[title_confirm]}" \
-                --yesno "\
+            if [ "$USE_LOGFILE" -eq 1 ]; then
+                dialog_size 13 68
+                CONFIRM_BODY="\
+\n${T[msg_confirm_head]}\n\
+\n\
+  ${T[lbl_device]} /dev/$SELECTED_DEVICE\n\
+  ${T[lbl_baudrate]} $SELECTED_BAUD bps\n\
+  ${T[lbl_logfile]} $LOGFILE_PATH\n\
+\n\
+${T[msg_confirm_ask]}\n"
+            else
+                dialog_size 12 52
+                CONFIRM_BODY="\
 \n${T[msg_confirm_head]}\n\
 \n\
   ${T[lbl_device]} /dev/$SELECTED_DEVICE\n\
   ${T[lbl_baudrate]} $SELECTED_BAUD bps\n\
 \n\
-${T[msg_confirm_ask]}\n" \
+${T[msg_confirm_ask]}\n"
+            fi
+
+            dialog \
+                --backtitle "$BACKTITLE" \
+                --yes-label "${T[btn_launch]}" \
+                --no-label "${T[btn_back]}" \
+                --title "${T[title_confirm]}" \
+                --yesno "$CONFIRM_BODY" \
                 "${DIALOG_SIZE[@]}"
 
             if [ $? -eq 0 ]; then
                 STEP="launch"
+            elif [ "$USE_LOGFILE" -eq 1 ]; then
+                STEP="logfile"
             else
                 STEP="baudrate"
             fi
@@ -648,11 +812,24 @@ ${T[msg_confirm_ask]}\n" \
         # ---- LAUNCH ----
         launch)
             clear
-            echo "${T[msg_starting]} picocom -b $SELECTED_BAUD /dev/$SELECTED_DEVICE"
-            echo "${T[msg_to_exit]}"
-            echo ""
-            sleep 1
-            exec picocom -b "$SELECTED_BAUD" "/dev/$SELECTED_DEVICE"
+            if [ "$USE_LOGFILE" -eq 1 ]; then
+                if ! prepare_logfile "$LOGFILE_PATH"; then
+                    echo "${T[err_log_write]} $LOGFILE_PATH" >&2
+                    exit 1
+                fi
+                echo "${T[msg_starting]} picocom -b $SELECTED_BAUD --logfile $LOGFILE_PATH /dev/$SELECTED_DEVICE"
+                echo "${T[msg_logfile_info]} $LOGFILE_PATH"
+                echo "${T[msg_to_exit]}"
+                echo ""
+                sleep 1
+                exec picocom -b "$SELECTED_BAUD" --logfile "$LOGFILE_PATH" "/dev/$SELECTED_DEVICE"
+            else
+                echo "${T[msg_starting]} picocom -b $SELECTED_BAUD /dev/$SELECTED_DEVICE"
+                echo "${T[msg_to_exit]}"
+                echo ""
+                sleep 1
+                exec picocom -b "$SELECTED_BAUD" "/dev/$SELECTED_DEVICE"
+            fi
             ;;
     esac
 done
